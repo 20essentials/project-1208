@@ -1,0 +1,131 @@
+<canvas></canvas>
+
+<style>
+  canvas {
+    width: 100%;
+    height: 100vh;
+    position: fixed;
+    inset: 0;
+    background-image: linear-gradient(135deg, #ee9ae5 10%, #5961f9 100%);
+  }
+</style>
+
+<script>
+  import { $, baseUrl } from '@/utils/functions';
+  const $canvas = $('canvas') as HTMLCanvasElement;
+  const ctx = $canvas.getContext('2d') as CanvasRenderingContext2D;
+  let widthCanvas = ($canvas.width = window.innerWidth);
+  let heightCanvas = ($canvas.height = window.innerHeight);
+  const heartImage = new Image(120, 120);
+  heartImage.src = baseUrl('/assets/heart.png');
+  let mouse: { x?: number; y?: number } = { x: undefined, y: undefined };
+
+  class Heart {
+    start: { x: number; y: number; size: number };
+    end: { x: number; y: number };
+    size: number;
+    x: number;
+    y: number;
+    time: number;
+    lifeTime: number;
+
+    constructor() {
+      this.start = {
+        x: mouse.x! + getRandomNumber(-20, 20),
+        y: mouse.y! + getRandomNumber(-20, 20),
+        size: heartImage.width
+      };
+      this.end = {
+        x: this.start.x + getRandomNumber(-200, 200),
+        y: this.start.y + getRandomNumber(-600, -400)
+      };
+
+      this.x = mouse.x!;
+      this.y = mouse.y!;
+      this.size = this.start.size;
+
+      this.time = 0;
+      this.lifeTime = 120;
+    }
+
+    update() {
+      if (this.time <= this.lifeTime) {
+        let progress = 1 - (this.lifeTime - this.time) / this.lifeTime;
+        this.size = this.start.size * (1 - easeOutQuart(progress));
+        this.x = this.x + (this.end.x - this.x) * 0.005;
+        this.y = this.y + (this.end.y - this.y) * 0.005;
+      }
+      this.time += 1;
+    }
+
+    draw() {
+      ctx.beginPath();
+      ctx.drawImage(
+        heartImage,
+        this.x - this.size / 2,
+        this.y - this.size / 2,
+        this.size,
+        this.size
+      );
+      ctx.closePath();
+    }
+  }
+
+  let hearts: Heart[] = [];
+
+  function getRandomNumber(min: number, max: number) {
+    return Math.random() * (max - min) + min;
+  }
+
+  function reset() {
+    widthCanvas = $canvas.width = window.innerWidth;
+    heightCanvas = $canvas.height = window.innerHeight;
+  }
+
+  function easeOutQuart(x: number): number {
+    return 1 - Math.pow(1 - x, 4);
+  }
+
+  function mouseMove(e: MouseEvent | TouchEvent) {
+    if (e instanceof TouchEvent) {
+      const touch = e.touches[0];
+      if (touch) {
+        mouse.x = touch.clientX;
+        mouse.y = touch.clientY;
+      }
+    } else {
+      mouse.x = e.clientX;
+      mouse.y = e.clientY;
+    }
+
+    hearts.push(new Heart());
+  }
+
+  function mouseOut() {
+    mouse.x = undefined;
+    mouse.y = undefined;
+  }
+
+  function drawCanvas() {
+    ctx.clearRect(0, 0, widthCanvas, heightCanvas);
+    let heartsSurvived: Heart[] = [];
+    for (let i = 0; i < hearts.length; i++) {
+      const currentHeart = hearts[i];
+      currentHeart.draw();
+      currentHeart.update();
+      if (currentHeart.time <= currentHeart.lifeTime) {
+        heartsSurvived.push(currentHeart);
+      }
+    }
+
+    hearts = heartsSurvived;
+    requestAnimationFrame(drawCanvas);
+  }
+
+  drawCanvas();
+  document.addEventListener('mousemove', mouseMove);
+  document.addEventListener('touchmove', mouseMove);
+  document.addEventListener('mouseout', mouseOut);
+  document.addEventListener('touchend', mouseOut);
+  window.addEventListener('resize', reset);
+</script>
